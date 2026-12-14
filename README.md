@@ -8,6 +8,7 @@
 
 ```
 Swim/
+├── .github/workflows/          push 后直接把 swim-web/site 发布到 Pages
 ├── （成MMDD-成绩册）…….pdf     10 站原始成绩册（本地文件，不入库）
 ├── swim-system/                本地系统：PDF → SQLite → FastAPI → 网页
 │   ├── backend/
@@ -22,7 +23,7 @@ Swim/
 └── swim-web/                   静态展示站（发布到 GitHub Pages 的就是这里）
     ├── export_static.py        swim.db → site/data/*.json
     ├── site/                   发布目录（已含导出的 JSON）
-    ├── .github/workflows/      push 后直接把 site/ 发布到 Pages
+    ├── 本地预览.bat
     └── README.md               本地预览与发布步骤
 ```
 

@@ -20,7 +20,6 @@ swim-web/
 │       ├── relays.json       3406 个接力棒次（0.6 MB）
 │       └── extra.json        团体总分、新创纪录、分站规模（0.1 MB）
 ├── 本地预览.bat              起 http://127.0.0.1:8100
-├── .github/workflows/deploy.yml   push 后自动建库→导出→发布 Pages
 └── README.md
 ```
 
