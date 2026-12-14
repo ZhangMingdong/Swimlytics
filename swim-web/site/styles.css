@@ -140,3 +140,30 @@ button.primary:hover { background: #0b5f75; }
 .chart .dot { fill: var(--brand); }
 
 .foot { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; }
+
+/* ---------- 手机适配 ---------- */
+@media (max-width: 640px) {
+  .topbar { padding: 14px 14px 0; }
+  .brand { gap: 10px; }
+  .brand .logo { font-size: 24px; }
+  .topbar h1 { font-size: 15.5px; line-height: 1.35; }
+  .topbar p { font-size: 11.5px; }
+  .tabs { margin-top: 10px; gap: 2px; }
+  .tabs button { padding: 8px 9px; font-size: 12.5px; }
+  main { padding: 14px 12px 32px; }
+  .search-row { flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .search-row input { flex: 1 1 100%; font-size: 15px; }
+  .pb-grid { gap: 8px; }
+  .pb-card { flex: 1 1 44%; min-width: 0; padding: 9px 11px; }
+  .pb-card .value { font-size: 18px; }
+  .panel { padding: 12px; }
+  .detail-head { padding: 12px 14px; }
+  .detail-head h2 { font-size: 17px; }
+  .filters { gap: 10px; }
+  select, button { font-size: 13px; padding: 7px 9px; }
+  table { font-size: 12.5px; }
+  th, td { padding: 7px 8px; }
+  .foot { padding: 14px 12px 28px; }
+  .chart { height: 180px; }
+}
+
