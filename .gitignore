@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 运行时产物
+*.log
+swim-system/server.log
+swim-system/server.err.log
+*.db-wal
+*.db-shm
+
+# 原始成绩册 PDF 与本地数据库不入库：仓库只发布 swim-web/site 里的静态结果
+*.pdf
+swim-system/data/*.db
+
+# 系统杂项
+Thumbs.db
+.DS_Store
+desktop.ini

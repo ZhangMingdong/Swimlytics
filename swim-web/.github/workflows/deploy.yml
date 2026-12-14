@@ -1,0 +1,48 @@
+name: 发布静态成绩页
+
+# 本仓库只负责「展示」：发布内容就是 swim-web/site 目录里已经导出好的静态站点。
+# 原始 PDF、SQLite 数据库、Python 后端都留在本地，不入库。
+# 更新数据的流程：本地 build_db.py 重建库 → export_static.py 导出 → commit & push。
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 检查静态数据是否就绪
+        run: |
+          for f in meta results relays extra; do
+            test -s "swim-web/site/data/$f.json" || { echo "缺少 swim-web/site/data/$f.json"; exit 1; }
+          done
+          test -s "swim-web/site/index.html"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: swim-web/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
