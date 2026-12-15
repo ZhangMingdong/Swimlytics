@@ -140,6 +140,8 @@ button.primary:hover { background: #0b5f75; }
 .chart .dot { fill: var(--brand); }
 
 .foot { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; }
+.foot a { color: var(--brand); text-decoration: none; border-bottom: 1px solid rgba(20, 184, 166, .35); }
+.foot a:hover { border-bottom-color: var(--brand); }
 
 /* ---------- 手机适配 ---------- */
 @media (max-width: 640px) {
