@@ -514,9 +514,10 @@ function medalLevel(p) {
   return "竞争激烈";
 }
 
+// 假定你报名后就是最后一名：m = n+1 人里你排第 m，只有 m<=1/2/3 才分别有金/银/铜
 function medalOddsOf(n) {
-  const m = n + 1;                   // 加上你
-  return [1 / m, Math.min(2, m) / m, Math.min(3, m) / m];
+  const m = n + 1;
+  return [m <= 1 ? 1 : 0, m <= 2 ? 1 : 0, m <= 3 ? 1 : 0];
 }
 
 function computeOdds(age, gender) {
@@ -549,8 +550,8 @@ function computeOdds(age, gender) {
     const k = cells.length;
     const sum = (f) => cells.reduce((s, c) => s + f(c), 0) / k;
     const p_gold = sum((c) => c.p_gold);
-    const p_silver = sum((c) => medalOddsOf(c.n)[1]);
-    const p_bronze = sum((c) => c.p_bronze);
+    const p_silver = sum((c) => (c.n <= 1 ? 1 : 0));
+    const p_bronze = sum((c) => (c.n <= 2 ? 1 : 0));
     items.push({
       gender, distance: dist, stroke,
       title: `${dist}米${stroke}`,
@@ -578,7 +579,7 @@ function computeOdds(age, gender) {
       n_cells: all.length,
       n_empty: all.filter((n) => n === 0).length,
       n_zero_event: items.filter((it) => it.n_zero === it.n_stations).length,
-      n_full_silver: items.filter((it) => it.p_silver >= 0.95).length,
+      n_no_medal: items.filter((it) => it.p_bronze === 0).length,
       avg_field: all.length ? r2(all.reduce((a, b) => a + b, 0) / all.length) : 0,
       avg_entry: all.length ? r2(all.reduce((a, b) => a + b, 0) / all.length + 1) : 0,
     },
@@ -593,10 +594,10 @@ function renderOdds(d) {
   $("#odds-summary").innerHTML = [
     ["年龄组", gLabel],
     ["固定项目数", `${d.summary.n_events} 个 × ${d.summary.n_events ? d.summary.n_cells / d.summary.n_events : 0} 站 = ${d.summary.n_cells} 个格`],
-    ["无人报名（该项该站 0 人）", `${d.summary.n_empty} 个格`],
-    ["全站都无人（报名即金牌）", `${d.summary.n_zero_event} 个项目`],
-    ["银牌几乎必然（银牌≥95%）", `${d.summary.n_full_silver} 个项目`],
-    ["现有报名 / 含你", `${d.summary.avg_field} → ${d.summary.avg_entry} 人`],
+    ["无人报名 · 报名即金牌", `${d.summary.n_empty} 个格`],
+    ["金牌必得（全站都 0 人）", `${d.summary.n_zero_event} 个项目`],
+    ["一个牌都拿不到（全站都≥3 人）", `${d.summary.n_no_medal} 个项目`],
+    ["各站现有报名平均", `${d.summary.avg_field} 人`],
   ].map(([k, v]) => `
     <div class="pb-card"><div class="label">${esc(k)}</div><div class="value">${esc(v)}</div></div>`).join("");
 
@@ -605,7 +606,7 @@ function renderOdds(d) {
     no: i + 1,
     name: `${it.title}${it.is_fun ? "（趣味）" : ""}`,
     range: it.min_field === it.max_field ? `${it.min_field}` : `${it.min_field}–${it.max_field}`,
-    fieldTip: it.detail.map((x) => `${x.station} ${x.n}人（加你 ${x.n + 1} 人，金 ${(x.p_gold * 100).toFixed(0)}%）`).join(" · "),
+    fieldTip: it.detail.map((x) => `${x.station} 现有 ${x.n} 人 → 加你 ${x.n + 1} 人；${x.n === 0 ? "金牌 100%" : x.n === 1 ? "银牌（末位）" : x.n === 2 ? "铜牌（末位）" : "无奖牌（末位）"}`).join(" · "),
   }));
 
   $("#odds-table").innerHTML = table([
