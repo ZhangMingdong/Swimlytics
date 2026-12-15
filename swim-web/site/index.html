@@ -91,21 +91,27 @@
     <div class="filters">
       <label>参赛年龄 <input id="o-age" type="number" min="10" max="99" step="1" value="40"></label>
       <label>性别 <select id="o-gender">
-        <option value="M">男子</option>
-        <option value="F">女子</option>
         <option value="">男女都看</option>
+        <option value="M">只看男子</option>
+        <option value="F">只看女子</option>
+      </select></label>
+      <label>类型 <select id="o-type">
+        <option value="">个人 + 接力</option>
+        <option value="individual">只看个人</option>
+        <option value="relay">只看接力</option>
       </select></label>
       <button id="o-go" class="primary">计算</button>
       <span class="hint" id="o-hint"></span>
     </div>
     <div id="odds-summary" class="pb-grid"></div>
     <div class="panel">
-      <h3>各项目拿牌概率（按铜牌概率从高到低）</h3>
+      <h3>该年龄可报的全部项目（按铜牌概率从高到低，越往下越难拿牌）</h3>
       <div id="odds-table" class="table-wrap"></div>
     </div>
     <p class="note-line">
-      口径：奖牌概率按「你的实力处于该场参赛者中位」估算——n 人参赛时金牌 1/n、银牌以上 min(2,n)/n、铜牌以上 min(3,n)/n，
-      再对各站取平均。人数只统计有有效成绩者（DNS/DSQ/DNF 已剔除）。接力项目未计入：接力年龄组按 4 人合计岁数分组，与个人年龄不是同一含义。
+      口径：奖牌概率按「你的实力处于该场参赛者中位」估算——n 人（接力为 n 队）参赛时金牌 1/n、银牌以上 min(2,n)/n、铜牌以上 min(3,n)/n，
+      再对各站取平均。个人项目人数只统计有有效成绩者（DNS/DSQ/DNF 已剔除）；接力按实际报名队伍数计。
+      接力年龄组分两类：单人年龄段（18-24 等）直接比对；合计岁数段（100-119、120-159、160-199、200-239）按「人数 × 年龄」落在区间内判断。
     </p>
   </section>
 </main>
