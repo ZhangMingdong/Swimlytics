@@ -15,7 +15,6 @@ swim-system/data/*.db
 
 # 本地完整系统（含后端/前端源码）另存私有仓库 ZhangMingdong/Swimlytics-System
 swim-system/
-swim-web/export_static.py
 
 # 系统杂项
 Thumbs.db
