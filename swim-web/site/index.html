@@ -91,9 +91,8 @@
     <div class="filters">
       <label>参赛年龄 <input id="o-age" type="number" min="10" max="99" step="1" value="40"></label>
       <label>性别 <select id="o-gender">
-        <option value="">男女都看</option>
-        <option value="M">只看男子</option>
-        <option value="F">只看女子</option>
+        <option value="M">男子</option>
+        <option value="F">女子</option>
       </select></label>
       <button id="o-go" class="primary">计算</button>
       <span class="hint" id="o-hint"></span>
@@ -104,8 +103,9 @@
       <div id="odds-table" class="table-wrap"></div>
     </div>
     <p class="note-line">
-      口径：奖牌概率按「你的实力处于该场参赛者中位」估算——n 人参赛时金牌 1/n、银牌以上 min(2,n)/n、铜牌以上 min(3,n)/n，
-      再对各站取平均。人数只统计有有效成绩者（DNS/DSQ/DNF 已剔除），因此报名人数不足 3 人的项目几乎必然是「报名即得牌」。
+      口径：单项清单是固定的（男子 13 项、女子 13 项），共 10 站。成绩册里查不到「某站 × 某项」的记录，说明该站该项<b>无人报名</b>（0 人），
+      而不是没设这个项目。概率按「你报名后实力处于该场中位」估算：原有 n 人时加你共 n+1 人，金牌 1/(n+1)、银牌以上 min(2,n+1)/(n+1)、铜牌以上 min(3,n+1)/(n+1)，再对 10 站取平均。
+      所以 n=0 才是金牌 100%；只有 1 人报名时金牌只有 50%。人数只统计有有效成绩者（DNS/DSQ/DNF 已剔除）。
     </p>
   </section>
 </main>

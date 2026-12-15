@@ -14,7 +14,7 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const GENDER_CN = { M: "男子", F: "女子", X: "男女" };
 
-const DATA = { meta: null, results: [], legs: [], extra: null, odds: [] };
+const DATA = { meta: null, results: [], legs: [], extra: null, odds: null };
 let NAME_IDX = null;          // 姓名 -> { rs, legs }
 let META = null;
 
@@ -76,7 +76,7 @@ async function boot() {
       get("./data/relays.json"), get("./data/extra.json"),
       get("./data/odds.json"),
     ]);
-    Object.assign(DATA, { meta, results, legs, extra, odds: odds.cells });
+    Object.assign(DATA, { meta, results, legs, extra, odds });
     META = meta;
 
     NAME_IDX = new Map();
@@ -514,52 +514,73 @@ function medalLevel(p) {
   return "竞争激烈";
 }
 
+function medalOddsOf(n) {
+  const m = n + 1;                   // 加上你
+  return [1 / m, Math.min(2, m) / m, Math.min(3, m) / m];
+}
+
 function computeOdds(age, gender) {
-  const groups = [];
-  const fields = new Map();          // gender|dist|stroke -> {cells}
-  for (const [station, date, g, dist, stroke, ag, n] of DATA.odds) {
+  const O = DATA.odds;
+  const stations = O.stations || [];
+  const groups = [...new Set(O.cells.map((c) => c[2]))].filter((ag) => {
     const sp = ageSpan(ag);
-    if (!sp || age < sp[0] || age > sp[1]) continue;
-    if (gender && g !== gender) continue;
-    groups.push({ station, date, age_group: ag });
-    const key = `${g}|${dist}|${stroke}`;
-    let list = fields.get(key);
-    if (!list) fields.set(key, list = []);
-    list.push({ station, date, n });
+    return sp && age >= sp[0] && age <= sp[1];
+  });
+  if (!groups.length) return { age, gender, groups: [], items: [], summary: {} };
+
+  // 索引：站|年龄组|距离|泳姿 -> 人数
+  const cnt = new Map();
+  for (const [station, g, ag, dist, stroke, n] of O.cells) {
+    if (g !== gender) continue;
+    if (!groups.includes(ag)) continue;
+    const key = `${station}|${ag}|${dist}|${stroke}`;
+    cnt.set(key, (cnt.get(key) || 0) + n);
   }
 
   const items = [];
-  for (const [key, list] of fields) {
-    const [g, dist, stroke] = key.split("|");
-    const vals = list.map((x) => x.n).filter((n) => n > 0);
-    if (!vals.length) continue;
-    const k = vals.length;
-    const avg = (f) => vals.reduce((s, n) => s + f(n), 0) / k;
+  for (const [g, dist, stroke] of O.catalog) {
+    if (g !== gender) continue;
+    const cells = stations.map(([station, date]) => {
+      let n = 0;
+      for (const ag of groups) n += cnt.get(`${station}|${ag}|${dist}|${stroke}`) || 0;
+      const [pg, , pb] = medalOddsOf(n);
+      return { station, date, n, p_gold: pg, p_bronze: pb };
+    });
+    const k = cells.length;
+    const sum = (f) => cells.reduce((s, c) => s + f(c), 0) / k;
+    const p_gold = sum((c) => c.p_gold);
+    const p_silver = sum((c) => medalOddsOf(c.n)[1]);
+    const p_bronze = sum((c) => c.p_bronze);
     items.push({
-      gender: g, distance: Number(dist), stroke,
+      gender, distance: dist, stroke,
       title: `${dist}米${stroke}`,
       is_fun: stroke === "潜水捞物",
       n_stations: k,
-      avg_field: Math.round((vals.reduce((a, b) => a + b, 0) / k) * 100) / 100,
-      min_field: Math.min(...vals), max_field: Math.max(...vals),
-      p_gold: avg((n) => 1 / n),
-      p_silver: avg((n) => Math.min(2, n) / n),
-      p_bronze: avg((n) => Math.min(3, n) / n),
-      level: medalLevel(avg((n) => Math.min(3, n) / n)),
-      detail: list.slice().sort((a, b) => (a.date || "").localeCompare(b.date || "")),
+      n_zero: cells.filter((c) => c.n === 0).length,
+      avg_field: Math.round(sum((c) => c.n) * 100) / 100,
+      avg_entry: Math.round(sum((c) => c.n + 1) * 100) / 100,
+      min_field: Math.min(...cells.map((c) => c.n)),
+      max_field: Math.max(...cells.map((c) => c.n)),
+      p_gold, p_silver, p_bronze,
+      level: medalLevel(p_bronze),
+      detail: cells,
     });
   }
-  items.sort((a, b) => b.p_bronze - a.p_bronze || a.avg_field - b.avg_field);
+  items.sort((a, b) => b.p_bronze - a.p_bronze || b.n_zero - a.n_zero || a.avg_field - b.avg_field);
 
-  const all = items.flatMap((it) => it.detail.map((d) => d.n)).filter((n) => n > 0);
+  const all = items.flatMap((it) => it.detail.map((c) => c.n));
+  const r2 = (x) => Math.round(x * 100) / 100;
   return {
     age, gender,
-    groups: groups.sort((a, b) => (a.date || "").localeCompare(b.date || "")),
+    groups: groups.map((ag) => ({ age_group: ag })),
     summary: {
       n_events: items.length,
-      avg_field: all.length ? Math.round((all.reduce((a, b) => a + b, 0) / all.length) * 100) / 100 : 0,
-      n_easy_events: items.filter((x) => x.p_bronze >= 0.95).length,
-      n_tough_events: items.filter((x) => x.p_bronze < 0.5).length,
+      n_cells: all.length,
+      n_empty: all.filter((n) => n === 0).length,
+      n_zero_event: items.filter((it) => it.n_zero === it.n_stations).length,
+      n_full_silver: items.filter((it) => it.p_silver >= 0.95).length,
+      avg_field: all.length ? r2(all.reduce((a, b) => a + b, 0) / all.length) : 0,
+      avg_entry: all.length ? r2(all.reduce((a, b) => a + b, 0) / all.length + 1) : 0,
     },
     items,
   };
@@ -571,29 +592,30 @@ function renderOdds(d) {
 
   $("#odds-summary").innerHTML = [
     ["年龄组", gLabel],
-    ["可报个人项目", `${d.summary.n_events} 个`],
-    ["平均参赛人数", `${d.summary.avg_field} 人`],
-    ["报名即得牌（铜牌≥95%）", `${d.summary.n_easy_events} 个`],
-    ["竞争激烈（铜牌<50%）", `${d.summary.n_tough_events} 个`],
+    ["固定项目数", `${d.summary.n_events} 个 × ${d.summary.n_events ? d.summary.n_cells / d.summary.n_events : 0} 站 = ${d.summary.n_cells} 个格`],
+    ["无人报名（该项该站 0 人）", `${d.summary.n_empty} 个格`],
+    ["全站都无人（报名即金牌）", `${d.summary.n_zero_event} 个项目`],
+    ["银牌几乎必然（银牌≥95%）", `${d.summary.n_full_silver} 个项目`],
+    ["现有报名 / 含你", `${d.summary.avg_field} → ${d.summary.avg_entry} 人`],
   ].map(([k, v]) => `
     <div class="pb-card"><div class="label">${esc(k)}</div><div class="value">${esc(v)}</div></div>`).join("");
 
-  const withGender = !d.gender;
   const rows = d.items.map((it, i) => ({
     ...it,
     no: i + 1,
-    name: `${withGender ? GENDER_CN[it.gender] + " " : ""}${it.title}${it.is_fun ? "（趣味）" : ""}`,
+    name: `${it.title}${it.is_fun ? "（趣味）" : ""}`,
     range: it.min_field === it.max_field ? `${it.min_field}` : `${it.min_field}–${it.max_field}`,
-    fieldTip: it.detail.map((x) => `${x.station} ${x.n}人`).join(" · "),
+    fieldTip: it.detail.map((x) => `${x.station} ${x.n}人（加你 ${x.n + 1} 人，金 ${(x.p_gold * 100).toFixed(0)}%）`).join(" · "),
   }));
 
   $("#odds-table").innerHTML = table([
     { key: "no", label: "#", num: true, cls: "dim" },
     { key: "name", label: "项目" },
-    { key: "n_stations", label: "举办站数", num: true,
-      render: (r) => `<span title="${esc(r.fieldTip)}">${r.n_stations}</span>` },
-    { key: "avg_field", label: "平均人数", num: true },
-    { key: "range", label: "人数范围", num: true },
+    { key: "n_zero", label: "无人报名站", num: true,
+      render: (r) => `<span title="${esc(r.fieldTip)}" class="${r.n_zero ? "warn" : "dim"}">${r.n_zero}/${r.n_stations}</span>` },
+    { key: "avg_field", label: "平均现有", num: true },
+    { key: "avg_entry", label: "平均含你", num: true },
+    { key: "range", label: "现有人数范围", num: true },
     { key: "p_gold", label: "金牌", cls: "num", render: (r) => pbar(r.p_gold) },
     { key: "p_silver", label: "银牌以上", cls: "num", render: (r) => pbar(r.p_silver) },
     { key: "p_bronze", label: "铜牌以上", cls: "num", render: (r) => pbar(r.p_bronze) },
@@ -614,4 +636,5 @@ function loadOdds() {
   $("#o-hint").textContent = `${age} 岁 → ${[...new Set(d.groups.map((g) => g.age_group))].join(" / ")} 岁组`;
   renderOdds(d);
 }
+
 boot();

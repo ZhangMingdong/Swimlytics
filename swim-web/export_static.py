@@ -158,12 +158,16 @@ def export(db: Path, out: Path) -> None:
     }
 
     # ---------------------------------------------------------------- 拿牌概率底表
-    # 每个个人项目在各站的「有效参赛人数」，静态版据此在前端按年龄聚合。
-    # 字段：[站, 日期, 性别, 距离, 泳姿, 年龄组, 人数]
+    # 单项清单与站次固定：成绩册里没有「某站 × 某项」的记录 = 该站该项 0 人报名。
+    # 故导出 stations / catalog 两份清单 + 实际有记录的 cells，前端补齐 0 人格。
+    # cells 字段：[站, 性别, 年龄组, 距离, 泳姿, 有效成绩人数]
     odds = {
-        "cells": [[r["station"], r["date"], r["gender"], r["distance"],
-                   r["stroke"], r["age_group"], r["n"]] for r in q("""
-            SELECT m.station, m.date, e.gender, e.distance, e.stroke, e.age_group,
+        "stations": [[r["station"], r["date"]] for r in q(
+            "SELECT station, date FROM meets WHERE id IN (SELECT meet_id FROM events WHERE is_relay = 0) ORDER BY date")],
+        "catalog": [[r["gender"], r["distance"], r["stroke"]] for r in q(
+            "SELECT DISTINCT gender, distance, stroke FROM events WHERE is_relay = 0 ORDER BY gender, distance, stroke")],
+        "cells": [[r["station"], r["gender"], r["age_group"], r["distance"], r["stroke"], r["n"]] for r in q("""
+            SELECT m.station, e.gender, e.age_group, e.distance, e.stroke,
                    SUM(CASE WHEN r.time_sec IS NOT NULL THEN 1 ELSE 0 END) AS n
             FROM events e
             JOIN results r ON r.event_id = e.id
