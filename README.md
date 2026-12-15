@@ -10,16 +10,10 @@
 Swim/
 ├── .github/workflows/          push 后直接把 swim-web/site 发布到 Pages
 ├── （成MMDD-成绩册）…….pdf     10 站原始成绩册（本地文件，不入库）
-├── swim-system/                本地系统：PDF → SQLite → FastAPI → 网页
-│   ├── backend/
-│   │   ├── parser.py           成绩册解析（词法归约，按站自适应列结构）
-│   │   ├── schema.sql          SQLite 表结构与视图
-│   │   ├── build_db.py         解析全部 PDF 建库并自校验
-│   │   └── app.py              FastAPI 接口 + 静态托管
+├── swim-system/                本地完整系统（PDF → SQLite → FastAPI → 网页），源码见私有仓库
+│   ├── backend/                parser.py / schema.sql / build_db.py / app.py
 │   ├── frontend/               单页界面（原生 JS，无外部依赖）
-│   ├── data/swim.db            数据库（本地生成，不入库，可由 PDF 重建）
-│   ├── 启动系统.bat
-│   └── README.md               功能、API、数据口径说明
+│   └── data/swim.db            数据库（本地生成，不入库，可由 PDF 重建）
 └── swim-web/                   静态展示站（发布到 GitHub Pages 的就是这里）
     ├── export_static.py        swim.db → site/data/*.json
     ├── site/                   发布目录（已含导出的 JSON）
@@ -29,14 +23,13 @@ Swim/
 
 ## 仓库里有什么
 
-入库的只有**代码 + 已导出的静态结果**（`swim-web/site/`，约 3 MB，克隆后可直接预览、直接发布）。
+入库的只有**静态展示站**（`swim-web/site/`，约 3 MB，克隆后可直接预览、直接发布）和导出脚本。
 
-**不入库**的是原始 PDF 与 SQLite 数据库（`.gitignore` 里排除了 `*.pdf` 和 `swim-system/data/*.db`）：
-完整系统在本机跑，仓库只承担"展示"。有新数据时在本地重建库、重新导出 JSON，再把结果提交上来。
+**不入库**的三类：原始 PDF（`*.pdf`）、SQLite 数据库（`swim-system/data/*.db`）、以及 `swim-system/` 整套源码（`.gitignore` 已整目录排除）。本地完整系统的源码在私有仓库 **`ZhangMingdong/Swimlytics-System`**。
 
 ## 两个入口
 
-- **本地系统**（功能全、可随时重建库）：`cd swim-system/backend && python app.py` → <http://127.0.0.1:8000>
+- **本地系统**（功能全、可随时重建库，源码在私有仓库 `ZhangMingdong/Swimlytics-System`）：`cd swim-system/backend && python app.py` → <http://127.0.0.1:8000>
 - **静态网页版**（零后端，对外发布用）：双击 `swim-web/本地预览.bat` → <http://127.0.0.1:8100>
 
 ## 功能
