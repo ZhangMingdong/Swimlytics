@@ -541,6 +541,8 @@ function computeOdds(age, gender) {
   const items = [];
   for (const [g, dist, stroke] of O.catalog) {
     if (g !== gender) continue;
+    // 潜水捞物只设到 45-49 岁组，更年长组不设该项
+    if (stroke === "潜水捞物" && !groups.some((ag) => ageSpan(ag)[0] <= 49)) continue;
     const cells = stations.map(([station, date]) => {
       let n = 0;
       for (const ag of groups) n += cnt.get(`${station}|${ag}|${dist}|${stroke}`) || 0;
