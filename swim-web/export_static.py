@@ -158,35 +158,20 @@ def export(db: Path, out: Path) -> None:
     }
 
     # ---------------------------------------------------------------- 拿牌概率底表
-    # 每个项目在各站的「参赛规模」：个人按有效成绩人数、接力按报名队伍数。
-    # 字段：[站, 日期, 性别, 距离, 泳姿, 年龄组, 规模, 是否接力, 棒数]
-    ind = q("""
-        SELECT m.station, m.date, e.gender, e.distance, e.stroke, e.age_group,
-               SUM(CASE WHEN r.time_sec IS NOT NULL THEN 1 ELSE 0 END) AS n
-        FROM events e
-        JOIN results r ON r.event_id = e.id
-        JOIN meets m ON m.id = e.meet_id
-        WHERE e.is_relay = 0
-        GROUP BY e.id
-        ORDER BY m.date
-    """)
-    rel = q("""
-        SELECT m.station, m.date, e.gender, e.distance, e.stroke, e.age_group,
-               e.leg_count, COUNT(t.id) AS n
-        FROM events e
-        JOIN relay_teams t ON t.event_id = e.id
-        JOIN meets m ON m.id = e.meet_id
-        WHERE e.is_relay = 1
-        GROUP BY e.id
-        ORDER BY m.date
-    """)
+    # 每个个人项目在各站的「有效参赛人数」，静态版据此在前端按年龄聚合。
+    # 字段：[站, 日期, 性别, 距离, 泳姿, 年龄组, 人数]
     odds = {
-        "cells": (
-            [[r["station"], r["date"], r["gender"], r["distance"], r["stroke"],
-              r["age_group"], r["n"], 0, 1] for r in ind]
-            + [[r["station"], r["date"], r["gender"], r["distance"], r["stroke"],
-                r["age_group"], r["n"], 1, r["leg_count"]] for r in rel]
-        )
+        "cells": [[r["station"], r["date"], r["gender"], r["distance"],
+                   r["stroke"], r["age_group"], r["n"]] for r in q("""
+            SELECT m.station, m.date, e.gender, e.distance, e.stroke, e.age_group,
+                   SUM(CASE WHEN r.time_sec IS NOT NULL THEN 1 ELSE 0 END) AS n
+            FROM events e
+            JOIN results r ON r.event_id = e.id
+            JOIN meets m ON m.id = e.meet_id
+            WHERE e.is_relay = 0
+            GROUP BY e.id
+            ORDER BY m.date
+        """)]
     }
 
     print("导出：")

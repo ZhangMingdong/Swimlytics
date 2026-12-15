@@ -514,59 +514,39 @@ function medalLevel(p) {
   return "竞争激烈";
 }
 
-function ageMatches(age, ag, isRelay, legCount) {
-  const sp = ageSpan(ag);
-  if (!sp) return false;
-  const [a, b] = sp;
-  if (isRelay && a >= 100) {
-    const n = legCount || 4;
-    return a <= n * age && n * age <= b;
-  }
-  return a <= age && age <= b;
-}
-
-function computeOdds(age, gender, type) {
+function computeOdds(age, gender) {
   const groups = [];
-  const fields = new Map();          // relay|gender|dist|stroke -> {legCount, cells}
-  for (const [station, date, g, dist, stroke, ag, n, isRelay, legCount] of DATA.odds) {
-    if (type === "individual" && isRelay) continue;
-    if (type === "relay" && !isRelay) continue;
-    if (gender && g !== gender && g !== "X") continue;
-    if (!ageMatches(age, ag, isRelay, legCount)) continue;
-    groups.push({ station, date, age_group: ag, is_relay: !!isRelay });
-    const key = `${isRelay}|${g}|${dist}|${stroke}`;
-    let slot = fields.get(key);
-    if (!slot) fields.set(key, slot = { legCount, cells: [] });
-    slot.cells.push({ station, date, n });
+  const fields = new Map();          // gender|dist|stroke -> {cells}
+  for (const [station, date, g, dist, stroke, ag, n] of DATA.odds) {
+    const sp = ageSpan(ag);
+    if (!sp || age < sp[0] || age > sp[1]) continue;
+    if (gender && g !== gender) continue;
+    groups.push({ station, date, age_group: ag });
+    const key = `${g}|${dist}|${stroke}`;
+    let list = fields.get(key);
+    if (!list) fields.set(key, list = []);
+    list.push({ station, date, n });
   }
 
   const items = [];
-  for (const [key, slot] of fields) {
-    const [isRelay, g, dist, stroke] = key.split("|");
-    const relay = isRelay === "1";
-    const vals = slot.cells.map((x) => x.n).filter((n) => n > 0);
+  for (const [key, list] of fields) {
+    const [g, dist, stroke] = key.split("|");
+    const vals = list.map((x) => x.n).filter((n) => n > 0);
     if (!vals.length) continue;
     const k = vals.length;
     const avg = (f) => vals.reduce((s, n) => s + f(n), 0) / k;
-    const p_gold = avg((n) => 1 / n);
-    const p_silver = avg((n) => Math.min(2, n) / n);
-    const p_bronze = avg((n) => Math.min(3, n) / n);
-    const legs = slot.legCount || (relay ? 4 : 1);
     items.push({
       gender: g, distance: Number(dist), stroke,
-      is_relay: relay, leg_count: relay ? legs : 0,
-      kind: relay ? "接力" : "个人",
-      unit: relay ? "队" : "人",
-      title: relay
-        ? `${legs}X${dist}米${stroke}${stroke.includes("接力") ? "" : "接力"}`
-        : `${dist}米${stroke}`,
-      is_fun: stroke === "潜水捞物" || stroke === "浮标救生接力",
+      title: `${dist}米${stroke}`,
+      is_fun: stroke === "潜水捞物",
       n_stations: k,
       avg_field: Math.round((vals.reduce((a, b) => a + b, 0) / k) * 100) / 100,
       min_field: Math.min(...vals), max_field: Math.max(...vals),
-      p_gold, p_silver, p_bronze,
-      level: medalLevel(p_bronze),
-      detail: slot.cells.slice().sort((a, b) => (a.date || "").localeCompare(b.date || "")),
+      p_gold: avg((n) => 1 / n),
+      p_silver: avg((n) => Math.min(2, n) / n),
+      p_bronze: avg((n) => Math.min(3, n) / n),
+      level: medalLevel(avg((n) => Math.min(3, n) / n)),
+      detail: list.slice().sort((a, b) => (a.date || "").localeCompare(b.date || "")),
     });
   }
   items.sort((a, b) => b.p_bronze - a.p_bronze || a.avg_field - b.avg_field);
@@ -577,8 +557,6 @@ function computeOdds(age, gender, type) {
     groups: groups.sort((a, b) => (a.date || "").localeCompare(b.date || "")),
     summary: {
       n_events: items.length,
-      n_individual: items.filter((x) => !x.is_relay).length,
-      n_relay: items.filter((x) => x.is_relay).length,
       avg_field: all.length ? Math.round((all.reduce((a, b) => a + b, 0) / all.length) * 100) / 100 : 0,
       n_easy_events: items.filter((x) => x.p_bronze >= 0.95).length,
       n_tough_events: items.filter((x) => x.p_bronze < 0.5).length,
@@ -588,16 +566,13 @@ function computeOdds(age, gender, type) {
 }
 
 function renderOdds(d) {
-  const indG = [...new Set(d.groups.filter((g) => !g.is_relay).map((g) => g.age_group))];
-  const relayG = [...new Set(d.groups.filter((g) => g.is_relay).map((g) => g.age_group))];
-  const gLabel = indG.length === 1 ? `${indG[0]} 岁组`
-    : (indG.length ? `不统一（${indG.join(" / ")}）` : "—");
-  const relayNote = relayG.length ? `；接力：${relayG.join(" / ")}` : "";
+  const groups = [...new Set(d.groups.map((g) => g.age_group))];
+  const gLabel = groups.length === 1 ? `${groups[0]} 岁组` : `不统一（${groups.join(" / ")}）`;
 
   $("#odds-summary").innerHTML = [
-    ["年龄组", gLabel + relayNote],
-    ["可报项目", `${d.summary.n_events} 个（个人 ${d.summary.n_individual} · 接力 ${d.summary.n_relay}）`],
-    ["平均参赛规模", `${d.summary.avg_field} 人/队`],
+    ["年龄组", gLabel],
+    ["可报个人项目", `${d.summary.n_events} 个`],
+    ["平均参赛人数", `${d.summary.avg_field} 人`],
     ["报名即得牌（铜牌≥95%）", `${d.summary.n_easy_events} 个`],
     ["竞争激烈（铜牌<50%）", `${d.summary.n_tough_events} 个`],
   ].map(([k, v]) => `
@@ -608,20 +583,17 @@ function renderOdds(d) {
     ...it,
     no: i + 1,
     name: `${withGender ? GENDER_CN[it.gender] + " " : ""}${it.title}${it.is_fun ? "（趣味）" : ""}`,
-    kindTxt: it.kind + (it.is_relay ? ` · ${it.leg_count}人` : ""),
     range: it.min_field === it.max_field ? `${it.min_field}` : `${it.min_field}–${it.max_field}`,
-    scale: `${it.avg_field} ${it.unit}`,
-    fieldTip: it.detail.map((x) => `${x.station} ${x.n}${it.unit}`).join(" · "),
+    fieldTip: it.detail.map((x) => `${x.station} ${x.n}人`).join(" · "),
   }));
 
   $("#odds-table").innerHTML = table([
     { key: "no", label: "#", num: true, cls: "dim" },
-    { key: "kindTxt", label: "类型", cls: "dim" },
     { key: "name", label: "项目" },
     { key: "n_stations", label: "举办站数", num: true,
       render: (r) => `<span title="${esc(r.fieldTip)}">${r.n_stations}</span>` },
-    { key: "scale", label: "平均规模", num: true },
-    { key: "range", label: "规模范围", num: true },
+    { key: "avg_field", label: "平均人数", num: true },
+    { key: "range", label: "人数范围", num: true },
     { key: "p_gold", label: "金牌", cls: "num", render: (r) => pbar(r.p_gold) },
     { key: "p_silver", label: "银牌以上", cls: "num", render: (r) => pbar(r.p_silver) },
     { key: "p_bronze", label: "铜牌以上", cls: "num", render: (r) => pbar(r.p_bronze) },
@@ -632,17 +604,14 @@ function renderOdds(d) {
 function loadOdds() {
   const age = Math.max(10, Math.min(99, parseInt($("#o-age").value || "40", 10)));
   const gender = $("#o-gender").value;
-  const type = $("#o-type").value;
-  const d = computeOdds(age, gender, type);
+  const d = computeOdds(age, gender);
   if (!d.items.length) {
     $("#odds-summary").innerHTML = "";
     $("#odds-table").innerHTML = `<div class="empty">${age} 岁没有对应的年龄组（本届设 18–24 至 65–67 岁共 10 个组）</div>`;
     $("#o-hint").textContent = "";
     return;
   }
-  const ig = [...new Set(d.groups.filter((g) => !g.is_relay).map((g) => g.age_group))];
-  $("#o-hint").textContent = `${age} 岁 → ${ig.length ? ig.join(" / ") + " 岁组" : "无个人项目，仅接力"}`;
+  $("#o-hint").textContent = `${age} 岁 → ${[...new Set(d.groups.map((g) => g.age_group))].join(" / ")} 岁组`;
   renderOdds(d);
 }
-
 boot();
