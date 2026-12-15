@@ -157,11 +157,28 @@ def export(db: Path, out: Path) -> None:
         },
     }
 
+    # ---------------------------------------------------------------- 拿牌概率底表
+    # 每个个人项目在各站的「有效参赛人数」，静态版据此在前端按年龄聚合。
+    odds = {
+        "cells": [[r["station"], r["date"], r["gender"], r["distance"],
+                   r["stroke"], r["age_group"], r["n"]] for r in q("""
+            SELECT m.station, m.date, e.gender, e.distance, e.stroke, e.age_group,
+                   SUM(CASE WHEN r.time_sec IS NOT NULL THEN 1 ELSE 0 END) AS n
+            FROM events e
+            JOIN results r ON r.event_id = e.id
+            JOIN meets m ON m.id = e.meet_id
+            WHERE e.is_relay = 0
+            GROUP BY e.id
+            ORDER BY m.date
+        """)]
+    }
+
     print("导出：")
     dump(out / "meta.json", meta)
     dump(out / "results.json", results)
     dump(out / "relays.json", legs)
     dump(out / "extra.json", extra)
+    dump(out / "odds.json", odds)
     total = sum(p.stat().st_size for p in out.glob("*.json"))
     print(f"合计 {total/1024/1024:.2f} MB（gzip 后约为其 1/4）")
     conn.close()

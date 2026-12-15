@@ -23,6 +23,7 @@
     <button data-tab="station">分站概览</button>
     <button data-tab="team">团体总分</button>
     <button data-tab="records">新创纪录</button>
+    <button data-tab="odds">拿牌概率</button>
   </nav>
 </header>
 
@@ -83,6 +84,29 @@
       <button id="rec-go" class="primary">查询</button>
     </div>
     <div id="records-table" class="table-wrap"></div>
+  </section>
+
+  <!-- ============ 拿牌概率 ============ -->
+  <section id="tab-odds" class="tab-panel">
+    <div class="filters">
+      <label>参赛年龄 <input id="o-age" type="number" min="10" max="99" step="1" value="40"></label>
+      <label>性别 <select id="o-gender">
+        <option value="M">男子</option>
+        <option value="F">女子</option>
+        <option value="">男女都看</option>
+      </select></label>
+      <button id="o-go" class="primary">计算</button>
+      <span class="hint" id="o-hint"></span>
+    </div>
+    <div id="odds-summary" class="pb-grid"></div>
+    <div class="panel">
+      <h3>各项目拿牌概率（按铜牌概率从高到低）</h3>
+      <div id="odds-table" class="table-wrap"></div>
+    </div>
+    <p class="note-line">
+      口径：奖牌概率按「你的实力处于该场参赛者中位」估算——n 人参赛时金牌 1/n、银牌以上 min(2,n)/n、铜牌以上 min(3,n)/n，
+      再对各站取平均。人数只统计有有效成绩者（DNS/DSQ/DNF 已剔除）。接力项目未计入：接力年龄组按 4 人合计岁数分组，与个人年龄不是同一含义。
+    </p>
   </section>
 </main>
 

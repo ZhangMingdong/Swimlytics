@@ -140,6 +140,20 @@ button.primary:hover { background: #0b5f75; }
 .chart .dot { fill: var(--brand); }
 
 .foot { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; }
+
+/* ---------- 拿牌概率 ---------- */
+.filters input[type="number"] {
+  font-family: inherit; font-size: 13.5px; padding: 7px 10px; width: 92px;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text);
+}
+.pbar { position: relative; min-width: 76px; height: 18px; border-radius: 4px; background: #eef2f7; overflow: hidden; }
+.pbar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #a7f3d0, #0d9488); }
+.pbar b { position: relative; display: block; font-size: 11.5px; font-weight: 600; line-height: 18px; text-align: right; padding-right: 6px; color: #0f172a; }
+.lv { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; }
+.lv-easy { background: #dcfce7; color: #166534; }
+.lv-mid { background: #e0f2fe; color: #075985; }
+.lv-hard { background: #fee2e2; color: #991b1b; }
+.note-line { color: var(--muted); font-size: 12px; line-height: 1.7; margin: 0 0 10px; }
 .foot a { color: var(--brand); text-decoration: none; border-bottom: 1px solid rgba(20, 184, 166, .35); }
 .foot a:hover { border-bottom-color: var(--brand); }
 
@@ -169,3 +183,8 @@ button.primary:hover { background: #0b5f75; }
   .chart { height: 180px; }
 }
 
+
+/* 页签较多时收紧，避免溢出顶栏 */
+@media (max-width: 860px) {
+  .tabs button { padding: 8px 11px; font-size: 13px; }
+}
