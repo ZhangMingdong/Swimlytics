@@ -83,6 +83,11 @@ git push -u origin main
 
 提交里通常只有 4 个 JSON 变化（几百 KB 的 diff），Actions 会把新站点发布上去。
 
+## 中英双语
+
+右上角有 `EN / 中文` 切换按钮，选择记在浏览器 `localStorage`（`swimlang`）。切到英文时界面文案、分站名、泳姿、项目名都会英译；运动员姓名和代表队是官方中文名称，保留原文。
+两套词表就在 `site/app.js` 顶部的 `EN` / `STATION_EN` / `STROKE_EN` 三个映射里，加词直接往里加。
+
 ## 注意
 
 - **大陆访问速度**：`github.io` 时快时慢，这是 GitHub 的 CDN 在大陆的老问题。受众主要在国内、要求稳定
