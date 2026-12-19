@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全国游泳城市系列赛 · 成绩查询与分析</title>
+<meta name="description" content="2026 年第五届全国游泳城市系列赛成人组 10 站成绩查询与分析（按姓名查全部成绩、跨站排行、团体总分、新创纪录）。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏊</text></svg>">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">🏊</span>
+    <div>
+      <h1>全国游泳城市系列赛 · 成绩查询与分析</h1>
+      <p id="subtitle">正在加载数据…</p>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="athlete" class="active">运动员查询</button>
+    <button data-tab="ranking">项目排行</button>
+    <button data-tab="station">分站概览</button>
+    <button data-tab="team">团体总分</button>
+    <button data-tab="records">新创纪录</button>
+    <button data-tab="odds">拿牌概率</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ 运动员查询 ============ -->
+  <section id="tab-athlete" class="tab-panel active">
+    <div class="search-row">
+      <input id="athlete-q" type="search" placeholder="输入姓名或姓名片段，如：白洁 / 张" autocomplete="off">
+      <span class="hint" id="search-hint"></span>
+    </div>
+    <div id="athlete-list" class="athlete-list"></div>
+    <div id="athlete-detail" class="detail"></div>
+  </section>
+
+  <!-- ============ 项目排行 ============ -->
+  <section id="tab-ranking" class="tab-panel">
+    <div class="filters">
+      <label>性别 <select id="r-gender"></select></label>
+      <label>年龄组 <select id="r-age"></select></label>
+      <label>距离 <select id="r-distance"></select></label>
+      <label>泳姿 <select id="r-stroke"></select></label>
+      <button id="r-go" class="primary">查询</button>
+    </div>
+    <div class="grid2">
+      <div>
+        <h3>跨站最好成绩排行</h3>
+        <div id="rank-global" class="table-wrap"></div>
+      </div>
+      <div>
+        <h3>各站成绩对比（按名次）</h3>
+        <div id="rank-stations" class="table-wrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 分站概览 ============ -->
+  <section id="tab-station" class="tab-panel">
+    <div id="station-cards" class="card-grid"></div>
+    <div class="grid2">
+      <div><h3>各站参赛规模</h3><div id="station-scale" class="table-wrap"></div></div>
+      <div><h3>项目分布（全站汇总）</h3><div id="station-events" class="table-wrap"></div></div>
+    </div>
+  </section>
+
+  <!-- ============ 团体总分 ============ -->
+  <section id="tab-team" class="tab-panel">
+    <div class="filters">
+      <label>分站 <select id="t-meet"></select></label>
+      <button id="t-go" class="primary">查询</button>
+    </div>
+    <div class="grid3" id="team-tables"></div>
+  </section>
+
+  <!-- ============ 新创纪录 ============ -->
+  <section id="tab-records" class="tab-panel">
+    <div class="filters">
+      <label>分站 <select id="rec-meet"></select></label>
+      <button id="rec-go" class="primary">查询</button>
+    </div>
+    <div id="records-table" class="table-wrap"></div>
+  </section>
+
+  <!-- ============ 拿牌概率 ============ -->
+  <section id="tab-odds" class="tab-panel">
+    <div class="filters">
+      <label>参赛年龄 <input id="o-age" type="number" min="10" max="99" step="1" value="40"></label>
+      <label>性别 <select id="o-gender">
+        <option value="M">男子</option>
+        <option value="F">女子</option>
+      </select></label>
+      <button id="o-go" class="primary">计算</button>
+      <span class="hint" id="o-hint"></span>
+    </div>
+    <div id="odds-summary" class="pb-grid"></div>
+    <div class="panel">
+      <h3>该年龄可报的全部个人项目（按铜牌概率从高到低，越往下越难拿牌）</h3>
+      <div id="odds-table" class="table-wrap"></div>
+    </div>
+    <p class="note-line">
+      口径：单项清单是固定的（男子 13 项、女子 13 项），共 10 站。成绩册里查不到「某站 × 某项」的记录，说明该站该项<b>无人报名</b>（0 人），
+      而不是没设这个项目（例外：<b>50 米潜水捞物只设到 45-49 岁组</b>，50 岁以上不设该项，直接不出现在列表里）。概率按<b>最保守假设</b>：你报名后就是最后一名。原有 n 人、加你共 n+1 人时，只有 n=0 才拿金牌（你一个人跑完就是冠军），
+      n=1 只能是银牌，n=2 只能是铜牌，n≥3 就没有奖牌。因此某站某项 N 站 0 人，金牌概率就是 N/10。人数只统计有有效成绩者（DNS/DSQ/DNF 已剔除）。
+    </p>
+  </section>
+</main>
+
+<footer class="foot">
+  数据来源：各分站官方成绩册 PDF（<span id="foot-meets">—</span> 站）· 纯静态网页版，数据在浏览器内查询 · 仅供训练分析参考
+  <br>
+  开发者：<a href="https://zhangmingdong.github.io/" target="_blank" rel="noopener">Mingdong Zhang</a>
+</footer>
+
+<script src="./app.js"></script>
+</body>
+</html>
