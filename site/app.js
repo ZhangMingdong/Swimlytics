@@ -14,6 +14,107 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const GENDER_CN = { M: "男子", F: "女子", X: "男女" };
 
+/* ---------------- 多语言（中文 / English） ---------------- */
+const EN = {
+  "全国游泳城市系列赛 · 成绩查询与分析": "National Swimming City Series · Results & Analytics",
+  "正在加载数据…": "Loading data…",
+  "运动员查询": "Athletes", "项目排行": "Event Rankings", "分站概览": "Stations",
+  "团体总分": "Team Totals", "新创纪录": "New Records", "拿牌概率": "Medal Odds",
+  "查询": "Search", "计算": "Calculate", "参赛年龄": "Age", "全部": "All",
+  "男子": "Men", "女子": "Women", "男女": "Mixed",
+  "跨站最好成绩排行": "Best time across stations",
+  "各站成绩对比（按名次）": "Per-station results (by rank)",
+  "各站参赛规模": "Entries per station",
+  "项目分布（全站汇总）": "Event distribution (all stations)",
+  "该年龄可报的全部个人项目（按铜牌概率从高到低，越往下越难拿牌）":
+    "All individual events open to this age (sorted by bronze odds; harder towards the bottom)",
+  "数据来源：各分站官方成绩册 PDF（": "Source: official result books (PDF) of the ",
+  "站）· 纯静态网页版，数据在浏览器内查询 · 仅供训练分析参考":
+    " stations · static page, queried inside your browser · for training analysis only",
+  "开发者：": "Developer: ",
+  "没有数据": "No data", "暂无个人项目成绩": "No individual results yet",
+  "成绩趋势": "Time progression",
+  "输入姓名或姓名片段，如：白洁 / 张": "Type a name or part of it, e.g. 白洁 / 张",
+  "日期": "Date", "分站": "Station", "项目": "Event", "名次": "Rank", "成绩": "Time",
+  "分段": "Splits", "得分": "Points", "代表队": "Club", "姓名": "Name", "出生年": "Born",
+  "最好成绩": "Best", "出场分站": "Stations", "棒次": "Leg", "本棒": "Split",
+  "累计": "Cumulative", "队成绩": "Team time", "队名次": "Team rank",
+  "距离(米)": "Distance (m)", "出场人次": "Entries", "运动员数": "Swimmers",
+  "个人成绩": "Results", "运动员": "Swimmers", "总分": "Points",
+  "新纪录": "New record", "原纪录": "Previous", "类别": "Category", "创造者": "Swimmers",
+  "年龄组": "Age group", "性别": "Gender", "泳姿": "Stroke", "距离": "Distance",
+  "固定项目数": "Fixed events", "无人报名 · 报名即金牌": "No entrants → free gold",
+  "金牌必得（全站都 0 人）": "Gold guaranteed (0 in all stations)",
+  "一个牌都拿不到（全站都≥3 人）": "No medal possible (≥3 everywhere)",
+  "各站现有报名平均": "Avg entrants per station",
+  "无人报名站": "Empty stations", "平均现有": "Avg now", "平均含你": "Avg with you",
+  "现有人数范围": "Range", "金牌": "Gold", "银牌以上": "Silver+", "铜牌以上": "Bronze+",
+  "结论": "Verdict",
+  "几乎必有牌": "Almost certain", "极易拿牌": "Very easy", "较易拿牌": "Easy",
+  "一般": "Average", "竞争激烈": "Competitive",
+};
+
+const STATION_EN = {
+  "深圳": "Shenzhen", "厦门": "Xiamen", "重庆": "Chongqing", "江阴": "Jiangyin",
+  "延安": "Yan'an", "成都": "Chengdu", "合肥": "Hefei", "烟台": "Yantai",
+  "沈阳": "Shenyang", "青岛": "Qingdao",
+};
+const STROKE_EN = {
+  "自由泳": "Freestyle", "仰泳": "Backstroke", "蛙泳": "Breaststroke",
+  "蝶泳": "Butterfly", "个人混合泳": "Individual Medley",
+  "潜水捞物": "Underwater Retrieval", "浮标救生接力": "Buoy Rescue Relay",
+};
+const GENDER_EN = { M: "Men", F: "Women", X: "Mixed" };
+
+const LANG = { code: localStorage.getItem("swimlang") || "zh" };
+const isEN = () => LANG.code === "en";
+const tr = (s) => (isEN() ? (EN[s] ?? s) : s);
+const stName = (s) => (isEN() ? (STATION_EN[s] || s) : s);
+const skName = (s) => (isEN() ? (STROKE_EN[s] || s) : s);
+const gName = (g) => (isEN() ? (GENDER_EN[g] || g) : (GENDER_CN[g] || g));
+const ageLabel = (ag) => (isEN() ? ag : `${ag} 岁组`);
+const evLabel = (g, ag, dist, stroke, relay) => (isEN()
+  ? `${GENDER_EN[g] || g} · ${ag} · ${dist}m ${skName(stroke)}${relay ? " relay" : ""}`
+  : `${GENDER_CN[g]}${ageLabel(ag)}${dist}米${stroke}${relay ? "接力" : ""}`);
+const evShort = (g, dist, stroke) => (isEN()
+  ? `${GENDER_EN[g] || g} ${dist}m ${skName(stroke)}`
+  : `${GENDER_CN[g]}${dist}米${stroke}`);
+
+// 把成绩册里的中文项目名（如「200米仰泳」「4X50米自由泳接力」）按语言改写
+function evNameFromCN(s) {
+  if (!isEN() || !s) return s;
+  return s
+    .replace(/男子/g, "Men ").replace(/女子/g, "Women ").replace(/男女/g, "Mixed ")
+    .replace(/个人混合泳/g, "IM")
+    .replace(/自由泳/g, "Freestyle").replace(/仰泳/g, "Backstroke")
+    .replace(/蛙泳/g, "Breaststroke").replace(/蝶泳/g, "Butterfly")
+    .replace(/潜水捞物/g, "Underwater Retrieval").replace(/浮标救生/g, "Buoy Rescue")
+    .replace(/接力/g, " Relay")
+    .replace(/(\d+(?:\.\d+)?)\s*米/g, "$1m ")
+    .replace(/\s+/g, " ").trim();
+}
+
+const NOTE_ZH = `口径：单项清单是固定的（男子 13 项、女子 13 项），共 10 站。成绩册里查不到「某站 × 某项」的记录，说明该站该项<b>无人报名</b>（0 人），
+      而不是没设这个项目（例外：<b>50 米潜水捞物只设到 45-49 岁组</b>，50 岁以上不设该项，直接不出现在列表里）。概率按<b>最保守假设</b>：你报名后就是最后一名。原有 n 人、加你共 n+1 人时，只有 n=0 才拿金牌（你一个人跑完就是冠军），
+      n=1 只能是银牌，n=2 只能是铜牌，n≥3 就没有奖牌。因此某站某项 N 站 0 人，金牌概率就是 N/10。人数只统计有有效成绩者（DNS/DSQ/DNF 已剔除）。`;
+const NOTE_EN = `Method: the event list is fixed (13 men's events, 13 women's events) across 10 stations. If a station × event pair is missing from the result book, it means
+      <b>nobody entered</b> (0 swimmers) — not that the event was cancelled (exception: <b>50 m underwater retrieval is only offered up to the 45-49 age group</b>; older groups skip it entirely).
+      Odds assume the <b>most conservative case</b>: you finish last. With n existing entrants plus you (n+1 in total), you only win gold when n=0, silver when n=1, bronze when n=2, and no medal at all when n≥3.
+      So if an event has 0 entrants in N of the 10 stations, your gold chance is N/10. Only swimmers with a valid time are counted (DNS/DSQ/DNF excluded).`;
+
+function applyI18n() {
+  document.documentElement.lang = isEN() ? "en" : "zh-CN";
+  document.title = isEN()
+    ? "National Swimming City Series · Results & Analytics"
+    : "全国游泳城市系列赛 · 成绩查询与分析";
+  $$("[data-i18n]").forEach((el) => { el.textContent = tr(el.dataset.i18n); });
+  $$("[data-i18n-ph]").forEach((el) => { el.placeholder = tr(el.dataset.i18nPh); });
+  const note = $("#odds-note");
+  if (note) note.innerHTML = isEN() ? NOTE_EN : NOTE_ZH;
+  const btn = $("#lang-btn");
+  if (btn) btn.textContent = isEN() ? "中文" : "EN";
+}
+
 const DATA = { meta: null, results: [], legs: [], extra: null, odds: null };
 let NAME_IDX = null;          // 姓名 -> { rs, legs }
 let META = null;
@@ -38,7 +139,7 @@ function esc(s) {
 }
 
 function table(headers, rows) {
-  if (!rows.length) return `<div class="empty">没有数据</div>`;
+  if (!rows.length) return `<div class="empty">${tr("没有数据")}</div>`;
   const head = headers.map((h) =>
     `<th class="${h.num ? "num" : ""}">${esc(h.label ?? h)}</th>`).join("");
   const body = rows.map((r) => {
@@ -97,22 +198,23 @@ async function boot() {
 
 function initMeta() {
   const t = META.totals;
-  $("#subtitle").textContent =
-    `${t.meets} 站 · ${t.events} 个比赛项目 · ${t.results} 条个人成绩 · ${t.relay_teams} 支接力队 · ${t.athletes} 名运动员`;
+  $("#subtitle").textContent = isEN()
+    ? `${t.meets} stations · ${t.events} events · ${t.results} individual results · ${t.relay_teams} relay teams · ${t.athletes} athletes`
+    : `${t.meets} 站 · ${t.events} 个比赛项目 · ${t.results} 条个人成绩 · ${t.relay_teams} 支接力队 · ${t.athletes} 名运动员`;
   $("#foot-meets").textContent = t.meets;
 
   const opt = (v, label) => `<option value="${esc(v)}">${esc(label)}</option>`;
-  $("#r-gender").innerHTML = `<option value="">全部</option>` +
-    META.genders.map((g) => opt(g.code, g.label)).join("");
-  $("#r-age").innerHTML = `<option value="">全部</option>` +
-    META.age_groups.map((a) => opt(a, a + " 岁组")).join("");
-  $("#r-distance").innerHTML = META.distances.map((d) => opt(d, d + " 米")).join("");
-  $("#r-stroke").innerHTML = META.strokes.map((s) => opt(s, s)).join("");
+  $("#r-gender").innerHTML = `<option value="">${tr("全部")}</option>` +
+    META.genders.map((g) => opt(g.code, gName(g.code))).join("");
+  $("#r-age").innerHTML = `<option value="">${tr("全部")}</option>` +
+    META.age_groups.map((a) => opt(a, ageLabel(a))).join("");
+  $("#r-distance").innerHTML = META.distances.map((d) => opt(d, isEN() ? d + " m" : d + " 米")).join("");
+  $("#r-stroke").innerHTML = META.strokes.map((s) => opt(s, skName(s))).join("");
 
   const meetOpts = META.meets.map((m) =>
-    `<option value="${m.id}">${esc(m.station)}站（${m.date}）</option>`).join("");
+    `<option value="${m.id}">${esc(stName(m.station))}${isEN() ? " (" : "站（"}${m.date}${isEN() ? ")" : "）"}</option>`).join("");
   $("#t-meet").innerHTML = meetOpts;
-  $("#rec-meet").innerHTML = `<option value="">全部</option>` + meetOpts;
+  $("#rec-meet").innerHTML = `<option value="">${tr("全部")}</option>` + meetOpts;
   $("#t-meet").value = META.meets.at(-1).id;
 }
 
@@ -161,14 +263,19 @@ function searchNames(q) {
   return hits.slice(0, 40);
 }
 
+let lastQuery = "", lastName = null, lastBirth = null;
+
 function doSearch(q) {
+  lastQuery = q;
   const items = searchNames(q);
-  $("#search-hint").textContent = items.length ? `找到 ${items.length} 个匹配` : "没有匹配的运动员";
+  $("#search-hint").textContent = items.length
+    ? (isEN() ? `${items.length} match${items.length > 1 ? "es" : ""}` : `找到 ${items.length} 个匹配`)
+    : (isEN() ? "No matching athlete" : "没有匹配的运动员");
   $("#athlete-list").innerHTML = items.map((it) => {
     const bits = [];
-    if (it.birth_years.length) bits.push(it.birth_years.join("/") + "年生");
-    bits.push(`${it.n_meets}站`);
-    if (it.n_relay_legs) bits.push(`接力${it.n_relay_legs}棒`);
+    if (it.birth_years.length) bits.push(it.birth_years.join("/") + (isEN() ? "" : "年生"));
+    bits.push(isEN() ? `${it.n_meets} meet${it.n_meets > 1 ? "s" : ""}` : `${it.n_meets}站`);
+    if (it.n_relay_legs) bits.push(isEN() ? `${it.n_relay_legs} relay leg${it.n_relay_legs > 1 ? "s" : ""}` : `接力${it.n_relay_legs}棒`);
     return `<button class="athlete-chip" data-name="${esc(it.name)}">
       ${esc(it.name)}<span class="meta">${bits.join(" · ")}</span></button>`;
   }).join("");
@@ -204,13 +311,13 @@ function athleteDetail(name, birth) {
     .sort((a, b) => a.distance - b.distance || a.stroke.localeCompare(b.stroke));
   pbs.forEach((p) => {
     p.best_str = fmtTime(p.best_sec);
-    p.label = `${GENDER_CN[p.gender]}${p.distance}米${p.stroke}`;
+    p.label = evShort(p.gender, p.distance, p.stroke);
   });
 
   const series = {};
   res.forEach((r) => {
     if (r.time_sec == null) return;
-    const key = `${GENDER_CN[r.gender]}${r.distance}米${r.stroke}`;
+    const key = evShort(r.gender, r.distance, r.stroke);
     (series[key] ||= []).push({
       date: r.meet_date, station: r.station, time_sec: r.time_sec,
       time_str: r.time_str, rank: r.rank, points: r.points,
@@ -232,78 +339,79 @@ function athleteDetail(name, birth) {
 }
 
 function showAthlete(name, birth) {
+  lastName = name; lastBirth = birth;
   const d = athleteDetail(name, birth);
   if (!d) return;
 
   const facts = [];
-  if (d.birth_years.length) facts.push("出生年 " + d.birth_years.join(" / "));
-  facts.push(`参赛 ${d.n_meets} 站`);
-  facts.push(`代表队：${d.teams.map(esc).join("、") || "—"}`);
-  facts.push(`年龄组：${d.age_groups.join("、")}`);
+  if (d.birth_years.length) facts.push((isEN() ? "Born " : "出生年 ") + d.birth_years.join(" / "));
+  facts.push(isEN() ? `${d.n_meets} meet${d.n_meets > 1 ? "s" : ""}` : `参赛 ${d.n_meets} 站`);
+  facts.push((isEN() ? "Club: " : "代表队：") + (d.teams.map(esc).join(isEN() ? ", " : "、") || "—"));
+  facts.push((isEN() ? "Age group: " : "年龄组：") + d.age_groups.join(isEN() ? ", " : "、"));
 
   const pbs = d.pbs.map((p) => `
     <div class="pb-card">
       <div class="label">${esc(p.label)}</div>
       <div class="value">${fmtTime(p.best_sec)}</div>
-      <div class="sub">共 ${p.n} 次出场</div>
+      <div class="sub">${isEN() ? `${p.n} swim${p.n > 1 ? "s" : ""}` : `共 ${p.n} 次出场`}</div>
     </div>`).join("");
 
   const seriesKeys = Object.keys(d.series).filter((k) => d.series[k].length >= 2);
   const chartPanel = seriesKeys.length ? `
     <div class="panel">
-      <h3>成绩趋势 <select id="series-pick">${seriesKeys.map((k) =>
+      <h3>${tr("成绩趋势")} <select id="series-pick">${seriesKeys.map((k) =>
         `<option>${esc(k)}</option>`).join("")}</select></h3>
       <div id="chart-box"></div>
     </div>` : "";
 
   const resultRows = d.results.map((r) => ({
     ...r,
-    event: `${GENDER_CN[r.gender]}${r.age_group}岁组${r.distance}米${r.stroke}`,
+    event: evLabel(r.gender, r.age_group, r.distance, r.stroke, false),
     rankTxt: r.rank ? `${r.rank}${r.field_size ? "/" + r.field_size : ""}` : (r.note || "—"),
     splits: r.splits ? Object.values(JSON.parse(r.splits)).join(" / ") : "",
   }));
 
   const relayRows = d.relay_legs.map((l) => ({
     ...l,
-    event: `${GENDER_CN[l.gender]}${l.age_group}岁组${l.distance}米${l.stroke}${l.stroke.includes("接力") ? "" : "接力"}`,
+    event: evLabel(l.gender, l.age_group, l.distance, l.stroke, !l.stroke.includes("接力")),
   }));
 
   $("#athlete-detail").innerHTML = `
     <div class="detail-head">
-      <h2>${esc(d.name)} ${d.birth_years.length ? `<span class="tag">${d.birth_years.join("/")} 年生</span>` : ""}</h2>
+      <h2>${esc(d.name)} ${d.birth_years.length ? `<span class="tag">${d.birth_years.join("/")}${isEN() ? "" : " 年生"}</span>` : ""}</h2>
       <div class="facts">${facts.join(" · ")}</div>
     </div>
-    <div class="pb-grid">${pbs || '<div class="empty">暂无个人项目成绩</div>'}</div>
+    <div class="pb-grid">${pbs || `<div class="empty">${tr("暂无个人项目成绩")}</div>`}</div>
     ${chartPanel}
     <div class="panel">
-      <h3>个人项目全部成绩（${resultRows.length} 条）</h3>
+      <h3>${isEN() ? `All individual results (${resultRows.length})` : `个人项目全部成绩（${resultRows.length} 条）`}</h3>
       <div class="table-wrap">
       ${table([
-        { key: "meet_date", label: "日期" },
-        { key: "station", label: "分站" },
-        { key: "event", label: "项目" },
-        { key: "rankTxt", label: "名次", render: (r) => r.rank === 1 ? `<span class="rank-1">${esc(r.rankTxt)}</span>` : esc(r.rankTxt) },
-        { key: "time_str", label: "成绩", num: true },
-        { key: "splits", label: "分段", cls: "dim" },
-        { key: "points", label: "得分", num: true },
-        { key: "team", label: "代表队" },
+        { key: "meet_date", label: tr("日期") },
+        { key: "station", label: tr("分站"), render: (r) => esc(stName(r.station)) },
+        { key: "event", label: tr("项目") },
+        { key: "rankTxt", label: tr("名次"), render: (r) => r.rank === 1 ? `<span class="rank-1">${esc(r.rankTxt)}</span>` : esc(r.rankTxt) },
+        { key: "time_str", label: tr("成绩"), num: true },
+        { key: "splits", label: tr("分段"), cls: "dim" },
+        { key: "points", label: tr("得分"), num: true },
+        { key: "team", label: tr("代表队") },
       ], resultRows)}
       </div>
     </div>
     ${relayRows.length ? `
     <div class="panel">
-      <h3>接力出场（${relayRows.length} 棒）</h3>
+      <h3>${isEN() ? `Relay legs (${relayRows.length})` : `接力出场（${relayRows.length} 棒）`}</h3>
       <div class="table-wrap">
       ${table([
-        { key: "meet_date", label: "日期" },
-        { key: "station", label: "分站" },
-        { key: "event", label: "项目" },
-        { key: "team", label: "代表队" },
-        { key: "leg_no", label: "棒次", num: true },
-        { key: "split_str", label: "本棒", num: true },
-        { key: "cumulative_str", label: "累计", num: true },
-        { key: "time_str", label: "队成绩", num: true },
-        { key: "rank", label: "队名次", num: true },
+        { key: "meet_date", label: tr("日期") },
+        { key: "station", label: tr("分站"), render: (r) => esc(stName(r.station)) },
+        { key: "event", label: tr("项目") },
+        { key: "team", label: tr("代表队") },
+        { key: "leg_no", label: tr("棒次"), num: true },
+        { key: "split_str", label: tr("本棒"), num: true },
+        { key: "cumulative_str", label: tr("累计"), num: true },
+        { key: "time_str", label: tr("队成绩"), num: true },
+        { key: "rank", label: tr("队名次"), num: true },
       ], relayRows)}
       </div>
     </div>` : ""}
@@ -333,7 +441,7 @@ function drawChart(box, points) {
     return `
     <circle class="dot" cx="${sx(i).toFixed(1)}" cy="${sy(p.time_sec).toFixed(1)}" r="3.5"></circle>
     <text x="${sx(i).toFixed(1)}" y="${sy(p.time_sec) - 9}" text-anchor="${anchor}">${p.time_str}</text>
-    <text x="${sx(i).toFixed(1)}" y="${H - 8}" text-anchor="${anchor}">${p.station}${p.rank ? " #" + p.rank : ""}</text>`;
+    <text x="${sx(i).toFixed(1)}" y="${H - 8}" text-anchor="${anchor}">${stName(p.station)}${p.rank ? " #" + p.rank : ""}</text>`;
   }).join("");
 
   const gridLines = [0, 0.5, 1].map((f) => {
@@ -376,12 +484,12 @@ function loadRanking() {
     }));
 
   $("#rank-global").innerHTML = table([
-    { key: "rank", label: "名次", num: true, render: (r) => r.rank === 1 ? `<span class="rank-1">1</span>` : r.rank },
-    { key: "name", label: "姓名" },
-    { key: "birth_year", label: "出生年", num: true },
-    { key: "best_str", label: "最好成绩", num: true },
-    { key: "team", label: "代表队" },
-    { key: "stations", label: "出场分站", cls: "dim" },
+    { key: "rank", label: tr("名次"), num: true, render: (r) => r.rank === 1 ? `<span class="rank-1">1</span>` : r.rank },
+    { key: "name", label: tr("姓名") },
+    { key: "birth_year", label: tr("出生年"), num: true },
+    { key: "best_str", label: tr("最好成绩"), num: true },
+    { key: "team", label: tr("代表队") },
+    { key: "stations", label: tr("出场分站"), cls: "dim", render: (r) => esc(r.stations.split("、").map(stName).join(isEN() ? ", " : "、")) },
   ], items);
 
   // 各站成绩对比：分站内按名次，每个（分站×年龄组）取前三
@@ -406,12 +514,12 @@ function loadRanking() {
     }));
   });
   $("#rank-stations").innerHTML = table([
-    { key: "station", label: "分站" },
-    { key: "age", label: "年龄组" },
-    { key: "name", label: "姓名" },
-    { key: "team", label: "代表队" },
-    { key: "time", label: "成绩", num: true },
-    { key: "rank", label: "名次", num: true },
+    { key: "station", label: tr("分站"), render: (r) => esc(stName(r.station)) },
+    { key: "age", label: tr("年龄组") },
+    { key: "name", label: tr("姓名") },
+    { key: "team", label: tr("代表队") },
+    { key: "time", label: tr("成绩"), num: true },
+    { key: "rank", label: tr("名次"), num: true },
   ], rows);
 }
 
@@ -420,26 +528,26 @@ function loadStation() {
   const s = DATA.extra.overview;
   $("#station-cards").innerHTML = s.by_station.map((m) => `
     <div class="station-card">
-      <div class="name">${esc(m.station)}站</div>
+      <div class="name">${esc(stName(m.station))}${isEN() ? "" : "站"}</div>
       <div class="date">${esc(m.date)}</div>
-      <div class="row"><span>个人成绩</span><b>${m.n_results}</b></div>
-      <div class="row"><span>运动员</span><b>${m.n_athletes}</b></div>
-      <div class="row"><span>代表队</span><b>${m.n_teams}</b></div>
+      <div class="row"><span>${tr("个人成绩")}</span><b>${m.n_results}</b></div>
+      <div class="row"><span>${tr("运动员")}</span><b>${m.n_athletes}</b></div>
+      <div class="row"><span>${tr("代表队")}</span><b>${m.n_teams}</b></div>
     </div>`).join("");
 
   $("#station-scale").innerHTML = table([
-    { key: "station", label: "分站" },
-    { key: "date", label: "日期" },
-    { key: "n_results", label: "个人成绩", num: true },
-    { key: "n_athletes", label: "运动员", num: true },
-    { key: "n_teams", label: "代表队", num: true },
+    { key: "station", label: tr("分站"), render: (r) => esc(stName(r.station)) },
+    { key: "date", label: tr("日期") },
+    { key: "n_results", label: tr("个人成绩"), num: true },
+    { key: "n_athletes", label: tr("运动员"), num: true },
+    { key: "n_teams", label: tr("代表队"), num: true },
   ], s.by_station);
 
   $("#station-events").innerHTML = table([
-    { key: "distance", label: "距离(米)", num: true },
-    { key: "stroke", label: "泳姿" },
-    { key: "n_entries", label: "出场人次", num: true },
-    { key: "n_athletes", label: "运动员数", num: true },
+    { key: "distance", label: tr("距离(米)"), num: true },
+    { key: "stroke", label: tr("泳姿"), render: (r) => esc(skName(r.stroke)) },
+    { key: "n_entries", label: tr("出场人次"), num: true },
+    { key: "n_athletes", label: tr("运动员数"), num: true },
   ], s.by_event);
 }
 
@@ -449,14 +557,16 @@ $("#t-go").onclick = renderTeam;
 function renderTeam() {
   const id = Number($("#t-meet").value);
   const items = DATA.extra.team_totals.filter((x) => x.mid === id);
-  const groups = [["F", "女子团体总分"], ["M", "男子团体总分"], ["X", "团体总分"]];
+  const groups = [["F", isEN() ? "Women's team totals" : "女子团体总分"],
+                  ["M", isEN() ? "Men's team totals" : "男子团体总分"],
+                  ["X", isEN() ? "Overall team totals" : "团体总分"]];
   $("#team-tables").innerHTML = groups.map(([g, title]) => {
     const list = items.filter((x) => x.g === g)
       .map((x) => ({ rank: x.rk, team: x.team, total: x.total }));
     return `<div><h3>${title}</h3><div class="table-wrap">${table([
-      { key: "rank", label: "名次", num: true, render: (r) => r.rank && r.rank <= 3 ? `<span class="rank-1">${r.rank}</span>` : esc(r.rank ?? "") },
-      { key: "team", label: "代表队" },
-      { key: "total", label: "总分", num: true, render: (r) => r.total.toFixed(2) },
+      { key: "rank", label: tr("名次"), num: true, render: (r) => r.rank && r.rank <= 3 ? `<span class="rank-1">${r.rank}</span>` : esc(r.rank ?? "") },
+      { key: "team", label: tr("代表队") },
+      { key: "total", label: tr("总分"), num: true, render: (r) => r.total.toFixed(2) },
     ], list)}</div></div>`;
   }).join("");
 }
@@ -475,16 +585,16 @@ function renderRecords() {
     }));
 
   $("#records-table").innerHTML = table([
-    { key: "meet_date", label: "日期" },
-    { key: "station", label: "分站" },
-    { key: "gender", label: "性别", render: (r) => GENDER_CN[r.gender] || "" },
-    { key: "age_group", label: "年龄组" },
-    { key: "event_name", label: "项目" },
-    { key: "new_time", label: "新纪录", num: true },
-    { key: "old_time", label: "原纪录", num: true, cls: "dim" },
-    { key: "category", label: "类别" },
-    { key: "creators", label: "创造者" },
-    { key: "team", label: "代表队" },
+    { key: "meet_date", label: tr("日期") },
+    { key: "station", label: tr("分站"), render: (r) => esc(stName(r.station)) },
+    { key: "gender", label: tr("性别"), render: (r) => gName(r.gender) },
+    { key: "age_group", label: tr("年龄组") },
+    { key: "event_name", label: tr("项目"), render: (r) => esc(evNameFromCN(r.event_name)) },
+    { key: "new_time", label: tr("新纪录"), num: true },
+    { key: "old_time", label: tr("原纪录"), num: true, cls: "dim" },
+    { key: "category", label: tr("类别") },
+    { key: "creators", label: tr("创造者") },
+    { key: "team", label: tr("代表队") },
   ], items);
 }
 
@@ -591,38 +701,47 @@ function computeOdds(age, gender) {
 
 function renderOdds(d) {
   const groups = [...new Set(d.groups.map((g) => g.age_group))];
-  const gLabel = groups.length === 1 ? `${groups[0]} 岁组` : `不统一（${groups.join(" / ")}）`;
+  const gLabel = groups.length === 1 ? ageLabel(groups[0])
+    : (isEN() ? `mixed (${groups.join(" / ")})` : `不统一（${groups.join(" / ")}）`);
 
+  const cellsPer = d.summary.n_events ? d.summary.n_cells / d.summary.n_events : 0;
+  const units = (n, uZh, uEn) => (isEN() ? `${n} ${uEn}${n === 1 ? "" : "s"}` : `${n} ${uZh}`);
   $("#odds-summary").innerHTML = [
-    ["年龄组", gLabel],
-    ["固定项目数", `${d.summary.n_events} 个 × ${d.summary.n_events ? d.summary.n_cells / d.summary.n_events : 0} 站 = ${d.summary.n_cells} 个格`],
-    ["无人报名 · 报名即金牌", `${d.summary.n_empty} 个格`],
-    ["金牌必得（全站都 0 人）", `${d.summary.n_zero_event} 个项目`],
-    ["一个牌都拿不到（全站都≥3 人）", `${d.summary.n_no_medal} 个项目`],
-    ["各站现有报名平均", `${d.summary.avg_field} 人`],
+    [tr("年龄组"), gLabel],
+    [tr("固定项目数"), isEN()
+      ? `${d.summary.n_events} events × ${cellsPer} stations = ${d.summary.n_cells} cells`
+      : `${d.summary.n_events} 个 × ${cellsPer} 站 = ${d.summary.n_cells} 个格`],
+    [tr("无人报名 · 报名即金牌"), units(d.summary.n_empty, "个格", "cell")],
+    [tr("金牌必得（全站都 0 人）"), units(d.summary.n_zero_event, "个项目", "event")],
+    [tr("一个牌都拿不到（全站都≥3 人）"), units(d.summary.n_no_medal, "个项目", "event")],
+    [tr("各站现有报名平均"), units(d.summary.avg_field, "人", "swimmer")],
   ].map(([k, v]) => `
     <div class="pb-card"><div class="label">${esc(k)}</div><div class="value">${esc(v)}</div></div>`).join("");
 
   const rows = d.items.map((it, i) => ({
     ...it,
     no: i + 1,
-    name: `${it.title}${it.is_fun ? "（趣味）" : ""}`,
+    name: isEN()
+      ? `${it.distance}m ${skName(it.stroke)}${it.is_fun ? " (fun)" : ""}`
+      : `${it.title}${it.is_fun ? "（趣味）" : ""}`,
     range: it.min_field === it.max_field ? `${it.min_field}` : `${it.min_field}–${it.max_field}`,
-    fieldTip: it.detail.map((x) => `${x.station} 现有 ${x.n} 人 → 加你 ${x.n + 1} 人；${x.n === 0 ? "金牌 100%" : x.n === 1 ? "银牌（末位）" : x.n === 2 ? "铜牌（末位）" : "无奖牌（末位）"}`).join(" · "),
+    fieldTip: it.detail.map((x) => (isEN()
+      ? `${stName(x.station)}: ${x.n} now → ${x.n + 1} with you; ${x.n === 0 ? "gold 100%" : x.n === 1 ? "silver (last)" : x.n === 2 ? "bronze (last)" : "no medal (last)"}`
+      : `${x.station} 现有 ${x.n} 人 → 加你 ${x.n + 1} 人；${x.n === 0 ? "金牌 100%" : x.n === 1 ? "银牌（末位）" : x.n === 2 ? "铜牌（末位）" : "无奖牌（末位）"}`)).join(" · "),
   }));
 
   $("#odds-table").innerHTML = table([
     { key: "no", label: "#", num: true, cls: "dim" },
-    { key: "name", label: "项目" },
-    { key: "n_zero", label: "无人报名站", num: true,
+    { key: "name", label: tr("项目") },
+    { key: "n_zero", label: tr("无人报名站"), num: true,
       render: (r) => `<span title="${esc(r.fieldTip)}" class="${r.n_zero ? "warn" : "dim"}">${r.n_zero}/${r.n_stations}</span>` },
-    { key: "avg_field", label: "平均现有", num: true },
-    { key: "avg_entry", label: "平均含你", num: true },
-    { key: "range", label: "现有人数范围", num: true },
-    { key: "p_gold", label: "金牌", cls: "num", render: (r) => pbar(r.p_gold) },
-    { key: "p_silver", label: "银牌以上", cls: "num", render: (r) => pbar(r.p_silver) },
-    { key: "p_bronze", label: "铜牌以上", cls: "num", render: (r) => pbar(r.p_bronze) },
-    { key: "level", label: "结论", render: (r) => `<span class="lv ${LEVEL_CLS[r.level] || ""}">${esc(r.level)}</span>` },
+    { key: "avg_field", label: tr("平均现有"), num: true },
+    { key: "avg_entry", label: tr("平均含你"), num: true },
+    { key: "range", label: tr("现有人数范围"), num: true },
+    { key: "p_gold", label: tr("金牌"), cls: "num", render: (r) => pbar(r.p_gold) },
+    { key: "p_silver", label: tr("银牌以上"), cls: "num", render: (r) => pbar(r.p_silver) },
+    { key: "p_bronze", label: tr("铜牌以上"), cls: "num", render: (r) => pbar(r.p_bronze) },
+    { key: "level", label: tr("结论"), render: (r) => `<span class="lv ${LEVEL_CLS[r.level] || ""}">${esc(tr(r.level))}</span>` },
   ], rows);
 }
 
@@ -632,12 +751,36 @@ function loadOdds() {
   const d = computeOdds(age, gender);
   if (!d.items.length) {
     $("#odds-summary").innerHTML = "";
-    $("#odds-table").innerHTML = `<div class="empty">${age} 岁没有对应的年龄组（本届设 18–24 至 65–67 岁共 10 个组）</div>`;
+    $("#odds-table").innerHTML = isEN()
+      ? `<div class="empty">No age group for ${age} (this edition has 10 groups, 18–24 up to 65–67)</div>`
+      : `<div class="empty">${age} 岁没有对应的年龄组（本届设 18–24 至 65–67 岁共 10 个组）</div>`;
     $("#o-hint").textContent = "";
     return;
   }
-  $("#o-hint").textContent = `${age} 岁 → ${[...new Set(d.groups.map((g) => g.age_group))].join(" / ")} 岁组`;
+  const ags = [...new Set(d.groups.map((g) => g.age_group))].join(" / ");
+  $("#o-hint").textContent = isEN() ? `Age ${age} → group ${ags}` : `${age} 岁 → ${ags} 岁组`;
   renderOdds(d);
 }
 
+/* ---------------- 语言切换 ---------------- */
+function rerender() {
+  applyI18n();
+  if (!META) return;
+  initMeta();              // 副标题与各下拉选项
+  loadRanking();           // 项目排行始终重绘
+  if ($("#station-cards").innerHTML) loadStation();
+  if ($("#team-tables").innerHTML) renderTeam();
+  if ($("#records-table").innerHTML) renderRecords();
+  if ($("#odds-summary").innerHTML || $("#odds-table").innerHTML) loadOdds();
+  if (lastQuery) doSearch(lastQuery);
+  else if (lastName) showAthlete(lastName, lastBirth);
+}
+
+$("#lang-btn").onclick = () => {
+  LANG.code = isEN() ? "zh" : "en";
+  try { localStorage.setItem("swimlang", LANG.code); } catch (e) { /* 忽略 */ }
+  rerender();
+};
+
+applyI18n();
 boot();

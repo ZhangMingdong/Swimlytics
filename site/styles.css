@@ -189,3 +189,18 @@ button.primary:hover { background: #0b5f75; }
 @media (max-width: 860px) {
   .tabs button { padding: 8px 11px; font-size: 13px; }
 }
+
+/* ---------- 语言切换按钮 ---------- */
+.lang-btn {
+  position: absolute; top: 16px; right: 20px; z-index: 5;
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.45);
+  color: #fff; font-family: inherit; font-size: 13px; font-weight: 600;
+  padding: 5px 14px; border-radius: 999px; cursor: pointer; letter-spacing: .5px;
+}
+.lang-btn:hover { background: rgba(255,255,255,.28); }
+.topbar { position: relative; }
+@media (max-width: 860px) {
+  .lang-btn { top: 12px; right: 12px; padding: 4px 11px; font-size: 12px; }
+  .topbar { padding: 14px 14px 0; }
+  .topbar h1 { font-size: 16px; padding-right: 56px; }
+}
